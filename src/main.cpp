@@ -1,14 +1,34 @@
+#include <optional>
+
 #include "raylib.h"
+#include "ui/GameScreen.h"
+#include "ui/Menu.h"
 #include "ui/Renderer.h"
 
 int main() {
     InitWindow(kWindowWidth, kWindowHeight, kWindowTitle);
     SetTargetFPS(kTargetFps);
 
+    Menu menu;
+    std::optional<GameScreen> game;  // Empty while the menu is open.
+
     while (!WindowShouldClose()) {
-        // TODO (Member 5): update and draw the Menu or the GameScreen.
+        if (game) {
+            game->update();
+            if (game->shouldReturnToMenu()) {
+                game.reset();
+            }
+        } else if (const auto settings = menu.update()) {
+            game.emplace(*settings);
+        }
+
         BeginDrawing();
-        ClearBackground(RAYWHITE);
+        ClearBackground(kBackgroundColor);
+        if (game) {
+            game->draw();
+        } else {
+            menu.draw();
+        }
         EndDrawing();
     }
 
