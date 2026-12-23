@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ai/AIPlayer.h"
+#include "ai/Evaluation.h"
 
 /** @brief Search depth of the Medium level. The project requires at least 3. */
 inline constexpr int kMediumDepth = 3;
@@ -16,8 +17,9 @@ public:
      * @brief Creates a minimax player.
      *
      * @param depth Number of turns to look ahead, counting both players.
+     * @param weights Feature weights passed to evaluate().
      */
-    explicit Minimax(int depth);
+    explicit Minimax(int depth, const EvaluationWeights& weights = {});
 
     Move chooseMove(const GameState& state) override;
 
@@ -26,5 +28,6 @@ public:
 
 private:
     int depth_;
+    EvaluationWeights weights_;
     SearchStats stats_;
 };
