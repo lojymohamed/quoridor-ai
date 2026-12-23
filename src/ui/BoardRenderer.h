@@ -17,6 +17,9 @@ struct BoardLayout {
     float gapSize = 12.0f;  ///< Space between squares, where walls are placed.
 };
 
+/** @brief Returns the width and height of the whole board, in pixels. */
+float boardSize(const BoardLayout& layout);
+
 /**
  * @brief Draws the squares, walls and pawns.
  *

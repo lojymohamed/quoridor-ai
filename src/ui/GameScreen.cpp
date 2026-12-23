@@ -107,10 +107,13 @@ void GameScreen::update() {
 
 void GameScreen::draw() const {
     drawBoard(state_, layout_);
+    drawLegalMoves(getLegalPawnMoves(state_), layout_);
+    if (const auto wall = wallSlotAt(GetMousePosition(), layout_)) {
+        drawWallPreview(*wall, canPlaceWall(state_, *wall), layout_);
+    }
     drawPanel(state_, settings_.mode);
 
-    // TODO (Member 5): draw the legal moves, the wall preview, messages and the
-    // winner.
+    // TODO (Member 5): draw messages and the winner.
 }
 
 void GameScreen::reset() {
