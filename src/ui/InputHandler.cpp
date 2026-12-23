@@ -1,5 +1,13 @@
 #include "ui/InputHandler.h"
 
+bool isHovered(const Rectangle& bounds) {
+    return CheckCollisionPointRec(GetMousePosition(), bounds);
+}
+
+bool isClicked(const Rectangle& bounds) {
+    return isHovered(bounds) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
 std::optional<Position> squareAt(const Vector2& mouse,
                                  const BoardLayout& layout) {
     // TODO (Member 5): convert the mouse position to a row and column. Return

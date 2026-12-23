@@ -3,6 +3,7 @@
 #include <array>
 
 #include "raylib.h"
+#include "ui/InputHandler.h"
 #include "ui/Renderer.h"
 
 namespace {
@@ -47,14 +48,6 @@ Rectangle buttonInRow(int index, int count, float y) {
     const float rowLeft = (kWindowWidth - rowWidth) / 2;
     const float x = rowLeft + index * (kButtonWidth + kButtonGap);
     return {x, y, kButtonWidth, kButtonHeight};
-}
-
-bool isHovered(const Rectangle& bounds) {
-    return CheckCollisionPointRec(GetMousePosition(), bounds);
-}
-
-bool isClicked(const Rectangle& bounds) {
-    return isHovered(bounds) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
 void drawOption(const Rectangle& bounds, const char* label, bool isSelected) {

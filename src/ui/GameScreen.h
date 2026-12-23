@@ -34,4 +34,5 @@ private:
     GameSettings settings_;
     GameState state_;
     BoardLayout layout_;
+    bool shouldReturnToMenu_ = false;
 };
