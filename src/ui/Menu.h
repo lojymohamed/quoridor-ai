@@ -26,4 +26,7 @@ public:
 
     /** @brief Draws the menu. Call between BeginDrawing() and EndDrawing(). */
     void draw() const;
+
+private:
+    GameSettings settings_;
 };
