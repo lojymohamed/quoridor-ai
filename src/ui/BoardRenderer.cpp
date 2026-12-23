@@ -10,6 +10,9 @@ constexpr float kBoardRoundness = 0.02f;
 constexpr float kSquareRoundness = 0.15f;
 constexpr int kCornerSegments = 8;
 constexpr float kPawnRadiusRatio = 0.35f;  // Relative to the square size.
+constexpr float kLegalMoveOpacity = 0.25f;
+constexpr float kLegalMoveBorder = 3.0f;
+constexpr float kWallPreviewOpacity = 0.7f;
 
 Rectangle squareBounds(const Position& square, const BoardLayout& layout) {
     const float step = layout.squareSize + layout.gapSize;
@@ -27,12 +30,9 @@ Rectangle wallBounds(const Wall& wall, const BoardLayout& layout) {
 }
 
 void drawBackground(const BoardLayout& layout) {
-    const float boardSize =
-        kBoardSize * layout.squareSize + (kBoardSize - 1) * layout.gapSize;
+    const float size = boardSize(layout) + 2 * kBoardMargin;
     const Rectangle background{layout.left - kBoardMargin,
-                               layout.top - kBoardMargin,
-                               boardSize + 2 * kBoardMargin,
-                               boardSize + 2 * kBoardMargin};
+                               layout.top - kBoardMargin, size, size};
     DrawRectangleRounded(background, kBoardRoundness, kCornerSegments,
                          kGapColor);
 }
@@ -46,6 +46,10 @@ void drawPawn(const Position& position, Color color,
 }
 
 }  // namespace
+
+float boardSize(const BoardLayout& layout) {
+    return kBoardSize * layout.squareSize + (kBoardSize - 1) * layout.gapSize;
+}
 
 void drawBoard(const GameState& state, const BoardLayout& layout) {
     drawBackground(layout);
@@ -68,11 +72,18 @@ void drawBoard(const GameState& state, const BoardLayout& layout) {
 
 void drawLegalMoves(const std::vector<Position>& squares,
                     const BoardLayout& layout) {
-    // TODO (Member 5): highlight each square.
+    for (const Position& square : squares) {
+        const Rectangle bounds = squareBounds(square, layout);
+        DrawRectangleRounded(bounds, kSquareRoundness, kCornerSegments,
+                             Fade(kLegalMoveColor, kLegalMoveOpacity));
+        DrawRectangleRoundedLinesEx(bounds, kSquareRoundness, kCornerSegments,
+                                    kLegalMoveBorder, kLegalMoveColor);
+    }
 }
 
 void drawWallPreview(const Wall& wall, bool isLegal,
                      const BoardLayout& layout) {
-    // TODO (Member 5): draw a see-through wall, green if it is legal and red if
-    // it is not.
+    const Color color = isLegal ? kLegalWallColor : kIllegalWallColor;
+    DrawRectangleRec(wallBounds(wall, layout),
+                     Fade(color, kWallPreviewOpacity));
 }
