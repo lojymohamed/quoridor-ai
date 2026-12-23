@@ -1,6 +1,30 @@
 #include "ui/Renderer.h"
 
-void drawButton(const Rectangle& bounds, const char* label, bool isHovered) {
-    // TODO (Member 5): draw the background and the centered label, and make the
-    // button look different while the mouse is over it.
+namespace {
+
+constexpr int kButtonFontSize = 20;
+constexpr float kButtonRoundness = 0.3f;
+constexpr int kButtonCornerSegments = 8;
+
+}  // namespace
+
+void drawButton(const Rectangle& bounds, const char* label, ButtonStyle style,
+                bool isHovered) {
+    Color background = kSecondaryButtonColor;
+    Color text = kTextColor;
+    if (style == ButtonStyle::Primary) {
+        background = isHovered ? kPrimaryButtonHoverColor : kPrimaryButtonColor;
+        text = kPrimaryButtonTextColor;
+    } else if (isHovered) {
+        background = kSecondaryButtonHoverColor;
+    }
+
+    DrawRectangleRounded(bounds, kButtonRoundness, kButtonCornerSegments,
+                         background);
+
+    const int textWidth = MeasureText(label, kButtonFontSize);
+    const float textX = bounds.x + (bounds.width - textWidth) / 2;
+    const float textY = bounds.y + (bounds.height - kButtonFontSize) / 2;
+    DrawText(label, static_cast<int>(textX), static_cast<int>(textY),
+             kButtonFontSize, text);
 }
