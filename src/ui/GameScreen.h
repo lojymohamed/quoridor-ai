@@ -1,0 +1,37 @@
+#pragma once
+
+#include "game/GameState.h"
+#include "ui/BoardRenderer.h"
+#include "ui/Menu.h"
+
+/**
+ * @brief The match: the board, the information panel and the result.
+ *
+ * Asks the game rules whether each move is legal and never decides that itself.
+ */
+class GameScreen {
+public:
+    /**
+     * @brief Starts a new game.
+     *
+     * @param settings Mode and difficulty chosen in the menu.
+     */
+    explicit GameScreen(const GameSettings& settings);
+
+    /** @brief Handles input and the computer's turn for one frame. */
+    void update();
+
+    /** @brief Draws the game. Call between BeginDrawing() and EndDrawing(). */
+    void draw() const;
+
+    /** @brief Restarts the game with the same settings. */
+    void reset();
+
+    /** @brief Checks whether the user asked to go back to the menu. */
+    bool shouldReturnToMenu() const;
+
+private:
+    GameSettings settings_;
+    GameState state_;
+    BoardLayout layout_;
+};
