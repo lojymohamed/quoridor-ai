@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "game/Wall.h"
@@ -53,5 +54,12 @@ public:
     const std::vector<Wall>& walls() const;
 
 private:
+    using EdgeGrid = std::array<std::array<bool, kBoardSize>, kBoardSize>;
+
     std::vector<Wall> walls_;
+
+    // The same walls, stored by the squares they touch so that isBlocked()
+    // does not search the list. Pathfinding calls it many times per move.
+    EdgeGrid blockedBelow_{};
+    EdgeGrid blockedRight_{};
 };
