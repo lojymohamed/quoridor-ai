@@ -7,6 +7,12 @@
 #include "raylib.h"
 #include "ui/BoardRenderer.h"
 
+/** @brief Checks whether the mouse is over an area of the window. */
+bool isHovered(const Rectangle& bounds);
+
+/** @brief Checks whether an area was clicked during this frame. */
+bool isClicked(const Rectangle& bounds);
+
 /**
  * @brief Finds the square under the mouse.
  *
