@@ -1,4 +1,4 @@
-# quoridor-ai
+# Quoridor Desktop
 
 Quoridor board game implementation using C++ and raylib with classical AI algorithms.
 
@@ -77,7 +77,7 @@ Up to three unfinished games can be saved. Continue or delete them from **Load g
 
 ## Demo video
 
-_To be added._
+[**Click Here**](https://drive.google.com/file/d/1uhl8i1FN-cotXVlyVmB_LgySiCyKtech/view).
 
 ## Contributing
 
