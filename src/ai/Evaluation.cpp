@@ -8,7 +8,6 @@
 
 namespace {
 
-constexpr double kWinScore = 1000000.0;
 constexpr double kNoPathDistance = 100.0;
 
 double distanceOrPenalty(const Board& board, const Player& player) {

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <utility>
@@ -14,6 +15,10 @@ namespace {
 
 constexpr std::int64_t kNodesBetweenTimeChecks = 256;
 constexpr int kMaximumSearchDepth = 64;
+
+// The clock is only checked now and then, so the search aims to stop a little
+// before the limit to never go over it.
+constexpr double kUsableTime = 0.95;
 
 struct SearchContext {
     std::chrono::steady_clock::time_point deadline;
@@ -28,7 +33,9 @@ std::chrono::steady_clock::time_point makeDeadline(
         return std::chrono::steady_clock::time_point::max();
     }
 
-    return std::chrono::steady_clock::now() + timeLimit;
+    return std::chrono::steady_clock::now() +
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            timeLimit * kUsableTime);
 }
 
 bool shouldStopForTime(SearchContext& context) {
@@ -247,6 +254,11 @@ Move AlphaBeta::chooseMove(const GameState& state) {
 
         bestMove = iterationBest;
         stats_.depthReached = depth;
+
+        // The winner is certain, so searching deeper cannot change the move.
+        if (std::abs(bestScore) >= kWinScore) {
+            break;
+        }
     }
 
     return bestMove;
