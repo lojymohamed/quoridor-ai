@@ -77,7 +77,7 @@ Up to three unfinished games can be saved. Continue or delete them from **Load g
 
 ## Demo video
 
-[**Click Here**](https://drive.google.com/file/d/1uhl8i1FN-cotXVlyVmB_LgySiCyKtech/view).
+[**Click Here**](https://drive.google.com/file/d/15_KUKk-5oW-7v4IL_NCagK_hVjkrR0-w/view?usp=drive_link).
 
 ## Contributing
 
