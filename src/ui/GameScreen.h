@@ -1,6 +1,9 @@
 #pragma once
 
+#include <future>
+
 #include "game/GameState.h"
+#include "game/Move.h"
 #include "ui/BoardRenderer.h"
 #include "ui/Menu.h"
 
@@ -34,9 +37,17 @@ private:
     /** @brief Plays the move under the mouse if the board was clicked. */
     void playClickedMove();
 
+    /** @brief Checks whether the computer is the one to move. */
+    bool isComputerTurn() const;
+
+    /** @brief Starts the computer's search, or plays its move once ready. */
+    void playComputerTurn();
+
     GameSettings settings_;
     GameState state_;
     BoardLayout layout_;
     bool showInvalidMove_ = false;
     bool shouldReturnToMenu_ = false;
+    std::future<Move> computerMove_;  ///< Valid only while it is thinking.
+    double thinkingStart_ = 0.0;      ///< In seconds since the program began.
 };
