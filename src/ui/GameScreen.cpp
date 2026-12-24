@@ -1,5 +1,7 @@
 #include "ui/GameScreen.h"
 
+#include <optional>
+
 #include "game/GameRules.h"
 #include "ui/InputHandler.h"
 #include "ui/Renderer.h"
@@ -22,12 +24,18 @@ constexpr int kTurnY = 120;
 constexpr int kWallsY = 210;
 constexpr int kLineHeight = 32;
 constexpr int kPlayerWallsHeight = 76;
+constexpr int kMessageY = 430;
 
 constexpr int kPlayerDotRadius = 9;
 constexpr int kPlayerNameOffset = 30;
 constexpr int kWallBarWidth = 8;
 constexpr int kWallBarHeight = 20;
 constexpr int kWallBarStep = 20;
+
+constexpr float kBannerHeight = 130.0f;
+constexpr float kBannerBorder = 4.0f;
+constexpr int kBannerFontSize = 50;
+constexpr float kFinishedBoardOpacity = 0.6f;
 
 const char* playerName(PlayerId player, GameMode mode) {
     const bool isPlayerOne = player == PlayerId::One;
@@ -37,11 +45,31 @@ const char* playerName(PlayerId player, GameMode mode) {
     return isPlayerOne ? "Player 1" : "Player 2";
 }
 
+const char* winnerText(PlayerId winner, GameMode mode) {
+    const bool isPlayerOne = winner == PlayerId::One;
+    if (mode == GameMode::HumanVsComputer) {
+        return isPlayerOne ? "You win!" : "Computer wins!";
+    }
+    return isPlayerOne ? "Player 1 wins!" : "Player 2 wins!";
+}
+
+Color playerColor(PlayerId player) {
+    return player == PlayerId::One ? kPlayerOneColor : kPlayerTwoColor;
+}
+
+std::optional<Move> moveAt(const Vector2& mouse, const BoardLayout& layout) {
+    if (const auto square = squareAt(mouse, layout)) {
+        return Move::movePawn(*square);
+    }
+    if (const auto wall = wallSlotAt(mouse, layout)) {
+        return Move::placeWall(*wall);
+    }
+    return std::nullopt;
+}
+
 void drawPlayerLabel(PlayerId player, GameMode mode, int y) {
-    const Color color =
-        player == PlayerId::One ? kPlayerOneColor : kPlayerTwoColor;
     DrawCircle(kContentLeft + kPlayerDotRadius, y + kTextFontSize / 2,
-               kPlayerDotRadius, color);
+               kPlayerDotRadius, playerColor(player));
     DrawText(playerName(player, mode), kContentLeft + kPlayerNameOffset, y,
              kTextFontSize, kTextColor);
 }
@@ -61,13 +89,48 @@ void drawWallsLeft(PlayerId player, int wallsLeft, GameMode mode, int y) {
     }
 }
 
-void drawPanel(const GameState& state, GameMode mode) {
+void drawMessage(bool isInvalidMove) {
+    if (isInvalidMove) {
+        DrawText("Invalid move", kContentLeft, kMessageY, kTextFontSize,
+                 kIllegalWallColor);
+        return;
+    }
+    DrawText("Move your pawn", kContentLeft, kMessageY, kTextFontSize,
+             kMutedTextColor);
+    DrawText("or place a wall", kContentLeft, kMessageY + kLineHeight,
+             kTextFontSize, kMutedTextColor);
+}
+
+void drawWinner(PlayerId winner, GameMode mode, const BoardLayout& layout) {
+    const float size = boardSize(layout);
+    DrawRectangleRec({layout.left, layout.top, size, size},
+                     Fade(kBackgroundColor, kFinishedBoardOpacity));
+
+    const Rectangle banner{layout.left,
+                           layout.top + (size - kBannerHeight) / 2, size,
+                           kBannerHeight};
+    DrawRectangleRec(banner, kPanelColor);
+    DrawRectangleLinesEx(banner, kBannerBorder, playerColor(winner));
+
+    const char* text = winnerText(winner, mode);
+    const int textWidth = MeasureText(text, kBannerFontSize);
+    const float textX = banner.x + (banner.width - textWidth) / 2;
+    const float textY = banner.y + (banner.height - kBannerFontSize) / 2;
+    DrawText(text, static_cast<int>(textX), static_cast<int>(textY),
+             kBannerFontSize, kTextColor);
+}
+
+// Once the game is over, the panel shows the winner instead of the turn.
+void drawPanel(const GameState& state, GameMode mode,
+               std::optional<PlayerId> winner) {
     DrawRectangleRounded(kPanel, kPanelRoundness, kPanelCornerSegments,
                          kPanelColor);
     DrawText(kWindowTitle, kContentLeft, kTitleY, kTitleFontSize, kTextColor);
 
-    DrawText("Turn", kContentLeft, kTurnY, kTextFontSize, kMutedTextColor);
-    drawPlayerLabel(state.currentPlayer, mode, kTurnY + kLineHeight);
+    DrawText(winner ? "Winner" : "Turn", kContentLeft, kTurnY, kTextFontSize,
+             kMutedTextColor);
+    drawPlayerLabel(winner.value_or(state.currentPlayer), mode,
+                    kTurnY + kLineHeight);
 
     DrawText("Walls left", kContentLeft, kWallsY, kTextFontSize,
              kMutedTextColor);
@@ -98,31 +161,54 @@ void GameScreen::update() {
         return;
     }
 
-    // TODO (Member 5): play the current turn:
-    //   - person: turn a click into a move, check it, then apply it or show an
-    //     "invalid move" message
-    //   - computer: run AIPlayer::chooseMove() on a background thread, so the
-    //     window keeps responding, and apply the move when it is ready
+    if (!getWinner(state_)) {
+        playClickedMove();
+    }
+
+    // TODO (Member 5): on the computer's turn, run AIPlayer::chooseMove() on a
+    // background thread, so the window keeps responding, and apply the move
+    // when it is ready.
 }
 
 void GameScreen::draw() const {
+    const std::optional<PlayerId> winner = getWinner(state_);
+
     drawBoard(state_, layout_);
+    drawPanel(state_, settings_.mode, winner);
+    if (winner) {
+        drawWinner(*winner, settings_.mode, layout_);
+        return;
+    }
+
     drawLegalMoves(getLegalPawnMoves(state_), layout_);
     if (const auto wall = wallSlotAt(GetMousePosition(), layout_)) {
         drawWallPreview(*wall, canPlaceWall(state_, *wall), layout_);
     }
-    drawPanel(state_, settings_.mode);
-
-    // TODO (Member 5): draw messages and the winner.
+    drawMessage(showInvalidMove_);
 }
 
 void GameScreen::reset() {
     state_ = GameState::initial();
+    showInvalidMove_ = false;
 
-    // TODO (Member 5): clear any message, and ignore the result if the computer
-    // is still thinking.
+    // TODO (Member 5): ignore the result if the computer is still thinking.
 }
 
 bool GameScreen::shouldReturnToMenu() const {
     return shouldReturnToMenu_;
+}
+
+void GameScreen::playClickedMove() {
+    if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        return;
+    }
+    const std::optional<Move> move = moveAt(GetMousePosition(), layout_);
+    if (!move) {
+        return;
+    }
+
+    showInvalidMove_ = !isLegalMove(state_, *move);
+    if (!showInvalidMove_) {
+        applyMove(state_, *move);
+    }
 }

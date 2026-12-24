@@ -31,8 +31,12 @@ public:
     bool shouldReturnToMenu() const;
 
 private:
+    /** @brief Plays the move under the mouse if the board was clicked. */
+    void playClickedMove();
+
     GameSettings settings_;
     GameState state_;
     BoardLayout layout_;
+    bool showInvalidMove_ = false;
     bool shouldReturnToMenu_ = false;
 };
