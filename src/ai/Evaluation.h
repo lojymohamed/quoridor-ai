@@ -3,6 +3,13 @@
 #include "game/GameState.h"
 
 /**
+ * @brief Score of a won position. A lost position scores the negative.
+ *
+ * Far larger than any other score, so a certain win or loss is easy to detect.
+ */
+inline constexpr double kWinScore = 1000000.0;
+
+/**
  * @brief How much each feature counts in the evaluation.
  *
  * Both weights default to 1.0 as a simple baseline. Kept separate from
