@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "game/GameState.h"
+#include "raylib.h"
 
 /**
  * @brief Where the board is drawn in the window, in pixels.
@@ -32,9 +33,10 @@ void drawBoard(const GameState& state, const BoardLayout& layout);
  * @brief Highlights the squares the current player can move to.
  *
  * @param squares Legal destination squares.
+ * @param color   Color of the current player.
  * @param layout  Position and size of the board.
  */
-void drawLegalMoves(const std::vector<Position>& squares,
+void drawLegalMoves(const std::vector<Position>& squares, const Color& color,
                     const BoardLayout& layout);
 
 /**

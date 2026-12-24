@@ -180,7 +180,8 @@ void GameScreen::draw() const {
         return;
     }
 
-    drawLegalMoves(getLegalPawnMoves(state_), layout_);
+    drawLegalMoves(getLegalPawnMoves(state_), playerColor(state_.currentPlayer),
+                   layout_);
     if (const auto wall = wallSlotAt(GetMousePosition(), layout_)) {
         drawWallPreview(*wall, canPlaceWall(state_, *wall), layout_);
     }
