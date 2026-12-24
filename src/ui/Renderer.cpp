@@ -15,6 +15,14 @@ void drawButton(const Rectangle& bounds, const char* label, ButtonStyle style,
     if (style == ButtonStyle::Primary) {
         background = isHovered ? kPrimaryButtonHoverColor : kPrimaryButtonColor;
         text = kPrimaryButtonTextColor;
+    } else if (style == ButtonStyle::Danger) {
+        background = isHovered ? kDangerButtonHoverColor : kDangerButtonColor;
+        text = kDangerButtonTextColor;
+    } else if (style == ButtonStyle::Dark) {
+        background = isHovered ? kPanelColor : kBackgroundColor;
+    } else if (style == ButtonStyle::Disabled) {
+        background = kPanelColor;
+        text = kDisabledTextColor;
     } else if (isHovered) {
         background = kSecondaryButtonHoverColor;
     }

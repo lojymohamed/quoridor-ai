@@ -10,6 +10,7 @@
 #include "game/GameRules.h"
 #include "ui/InputHandler.h"
 #include "ui/Renderer.h"
+#include "ui/SaveDialogs.h"
 
 namespace {
 
@@ -19,6 +20,7 @@ constexpr int kPanelCornerSegments = 8;
 
 constexpr int kContentLeft = 762;
 constexpr int kContentWidth = 188;
+constexpr Rectangle kSaveButton{kContentLeft, 522.0f, kContentWidth, 50.0f};
 constexpr Rectangle kResetButton{kContentLeft, 586.0f, kContentWidth, 50.0f};
 constexpr Rectangle kMenuButton{kContentLeft, 650.0f, kContentWidth, 50.0f};
 
@@ -165,7 +167,7 @@ void drawWinner(PlayerId winner, GameMode mode, const BoardLayout& layout) {
 
 // Once the game is over, the panel shows the winner instead of the turn.
 void drawPanel(const GameState& state, GameMode mode,
-               std::optional<PlayerId> winner) {
+               std::optional<PlayerId> winner, bool canSave) {
     DrawRectangleRounded(kPanel, kPanelRoundness, kPanelCornerSegments,
                          kPanelColor);
     DrawText(kWindowTitle, kContentLeft, kTitleY, kTitleFontSize, kTextColor);
@@ -183,6 +185,9 @@ void drawPanel(const GameState& state, GameMode mode,
     drawWallsLeft(PlayerId::Two, state.player(PlayerId::Two).wallsLeft, mode,
                   firstPlayerY + kPlayerWallsHeight);
 
+    drawButton(kSaveButton, "Save and exit",
+               canSave ? ButtonStyle::Secondary : ButtonStyle::Disabled,
+               isHovered(kSaveButton));
     drawButton(kResetButton, "Reset game", ButtonStyle::Primary,
                isHovered(kResetButton));
     drawButton(kMenuButton, "Main menu", ButtonStyle::Secondary,
@@ -192,15 +197,32 @@ void drawPanel(const GameState& state, GameMode mode,
 }  // namespace
 
 GameScreen::GameScreen(const GameSettings& settings)
-    : settings_(settings), state_(GameState::initial()) {}
+    : settings_(settings),
+      state_(GameState::initial()),
+      createdAt_(std::time(nullptr)) {}
+
+GameScreen::GameScreen(const SavedGame& save, int slot)
+    : settings_(save.settings),
+      state_(save.state),
+      createdAt_(save.createdAt),
+      slot_(slot) {}
 
 void GameScreen::update() {
+    if (dialog_ != Dialog::None) {
+        updateDialog();
+        return;
+    }
+    if (canSave() && isClicked(kSaveButton)) {
+        destination_ = Destination::Menu;
+        saveAndLeave();
+        return;
+    }
     if (isClicked(kResetButton)) {
         reset();
         return;
     }
     if (isClicked(kMenuButton)) {
-        shouldReturnToMenu_ = true;
+        requestLeave(Destination::Menu);
         return;
     }
 
@@ -218,33 +240,124 @@ void GameScreen::draw() const {
     const std::optional<PlayerId> winner = getWinner(state_);
 
     drawBoard(state_, layout_);
-    drawPanel(state_, settings_.mode, winner);
+    drawPanel(state_, settings_.mode, winner, canSave());
     if (winner) {
         drawWinner(*winner, settings_.mode, layout_);
-        return;
-    }
-
-    if (isComputerTurn()) {
+    } else if (isComputerTurn()) {
         drawThinkingMessage(state_.currentPlayer);
-        return;
+    } else {
+        drawLegalMoves(getLegalPawnMoves(state_),
+                       playerColor(state_.currentPlayer), layout_);
+        if (const auto wall = wallSlotAt(GetMousePosition(), layout_)) {
+            drawWallPreview(*wall, canPlaceWall(state_, *wall), layout_);
+        }
+        drawMessage(showInvalidMove_);
     }
 
-    drawLegalMoves(getLegalPawnMoves(state_), playerColor(state_.currentPlayer),
-                   layout_);
-    if (const auto wall = wallSlotAt(GetMousePosition(), layout_)) {
-        drawWallPreview(*wall, canPlaceWall(state_, *wall), layout_);
+    if (dialog_ == Dialog::Leave) {
+        drawLeaveDialog(hasSaveFailed_ ? "The game could not be saved."
+                                       : "Your game isn't finished.");
+    } else if (dialog_ == Dialog::ReplaceSave) {
+        drawSaveSlotsDialog("All slots are full", "Choose a game to replace.",
+                            saves_, false);
     }
-    drawMessage(showInvalidMove_);
 }
 
 void GameScreen::reset() {
     state_ = GameState::initial();
     showInvalidMove_ = false;
     computerMove_ = {};  // Ignores the result of a search still running.
+
+    // This is now a new game, so it must not replace the one it came from.
+    createdAt_ = std::time(nullptr);
+    slot_.reset();
+    hasUnsavedMoves_ = false;
+}
+
+void GameScreen::requestQuit() {
+    requestLeave(Destination::Quit);
 }
 
 bool GameScreen::shouldReturnToMenu() const {
-    return shouldReturnToMenu_;
+    return isLeaving_ && destination_ == Destination::Menu;
+}
+
+bool GameScreen::shouldQuit() const {
+    return isLeaving_ && destination_ == Destination::Quit;
+}
+
+bool GameScreen::canSave() const {
+    return hasUnsavedMoves_ && !getWinner(state_);
+}
+
+void GameScreen::requestLeave(Destination destination) {
+    destination_ = destination;
+    if (dialog_ != Dialog::None) {
+        return;
+    }
+    if (canSave()) {
+        hasSaveFailed_ = false;
+        dialog_ = Dialog::Leave;
+    } else {
+        isLeaving_ = true;
+    }
+}
+
+void GameScreen::updateDialog() {
+    if (dialog_ == Dialog::ReplaceSave) {
+        if (isSaveSlotsCancelled()) {
+            dialog_ = Dialog::None;
+        } else if (const auto slot = clickedSaveSlot(saves_)) {
+            saveToSlotAndLeave(*slot);
+        }
+        return;
+    }
+
+    const std::optional<LeaveChoice> choice = clickedLeaveChoice();
+    if (choice == LeaveChoice::Save) {
+        saveAndLeave();
+    } else if (choice == LeaveChoice::LeaveWithoutSaving) {
+        isLeaving_ = true;
+    } else if (choice == LeaveChoice::Cancel) {
+        dialog_ = Dialog::None;
+    }
+}
+
+void GameScreen::saveAndLeave() {
+    if (slot_) {
+        saveToSlotAndLeave(*slot_);
+        return;
+    }
+
+    saves_ = loadSaveSlots();
+    for (int slot = 0; slot < kSaveSlotCount; ++slot) {
+        if (!saves_[slot]) {
+            saveToSlotAndLeave(slot);
+            return;
+        }
+    }
+    dialog_ = Dialog::ReplaceSave;
+}
+
+void GameScreen::saveToSlotAndLeave(int slot) {
+    isLeaving_ = saveGame(slot, {settings_, state_, createdAt_});
+    if (!isLeaving_) {
+        hasSaveFailed_ = true;
+        dialog_ = Dialog::Leave;
+    }
+}
+
+void GameScreen::deleteFinishedSave() {
+    if (slot_ && getWinner(state_)) {
+        deleteSavedGame(*slot_);
+        slot_.reset();
+    }
+}
+
+void GameScreen::playMove(const Move& move) {
+    applyMove(state_, move);
+    hasUnsavedMoves_ = true;
+    deleteFinishedSave();
 }
 
 void GameScreen::playClickedMove() {
@@ -258,7 +371,7 @@ void GameScreen::playClickedMove() {
 
     showInvalidMove_ = !isLegalMove(state_, *move);
     if (!showInvalidMove_) {
-        applyMove(state_, *move);
+        playMove(*move);
     }
 }
 
@@ -278,6 +391,6 @@ void GameScreen::playComputerTurn() {
                          std::future_status::ready;
     const bool hasWaited = GetTime() - thinkingStart_ >= kMinThinkingTime;
     if (isReady && hasWaited) {
-        applyMove(state_, computerMove_.get());
+        playMove(computerMove_.get());
     }
 }
