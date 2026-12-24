@@ -3,9 +3,7 @@
 #include <vector>
 
 #include "game/GameState.h"
-
-/** @brief Returned by distanceToGoal() when the goal cannot be reached. */
-inline constexpr int kNoPath = -1;
+#include "pathfinding/BFS.h"  // for kNoPath
 
 /**
  * @brief Finds a shortest path from a player's pawn to their goal row.

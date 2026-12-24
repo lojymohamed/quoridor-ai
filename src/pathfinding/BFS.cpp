@@ -25,28 +25,13 @@ Position positionOf(int index) {
     return {index / kBoardSize, index % kBoardSize};
 }
 
-std::vector<Position> buildPath(const std::array<int, kSquareCount>& parent,
-                                int start, int end) {
-    std::vector<Position> path;
-    // The path is built backwards, from the goal square to the starting square.
-    // Move backwards to the parent square until the starting square is reached. The starting square is its
-    for (int i = end; i != start; i = parent[i]) {
-        path.push_back(positionOf(i));
-    }
-    path.push_back(positionOf(start));
-    std::reverse(path.begin(), path.end());
-    return path;
-}
-
-}  // namespace
-
-std::vector<Position> breadthFirstSearch(const Board& board,
-                                         const Position& start, int goalRow) {
+// Fills `parent` while searching outwards from `start`. Returns the index of
+// the first goal-row square reached, or kUnvisited if there is none.
+int search(const Board& board, const Position& start, int goalRow,
+           std::array<int, kSquareCount>& parent) {
     if (!board.isInside(start)) {
-        return {};
+        return kUnvisited;
     }
-
-    std::array<int, kSquareCount> parent;
     parent.fill(kUnvisited);
 
     // A fixed array avoids heap allocations, because the AI runs this search
@@ -64,23 +49,58 @@ std::vector<Position> breadthFirstSearch(const Board& board,
         const int currentIndex = queue[head++];
         const Position current = positionOf(currentIndex);
         if (current.row == goalRow) {
-            return buildPath(parent, startIndex, currentIndex);
+            return currentIndex;
         }
 
         for (const Position& step : kDirections) {
             const Position next{current.row + step.row,
                                 current.col + step.col};
-            // Ignore squares that are outside the board or blocked by a wall.
+            // Ignore squares off the board or behind a wall.
             if (!board.isInside(next) || board.isBlocked(current, next)) {
                 continue;
             }
             const int nextIndex = indexOf(next);
-            // Ignore squares that have already been visited.
             if (parent[nextIndex] == kUnvisited) {
                 parent[nextIndex] = currentIndex;
                 queue[tail++] = nextIndex;
             }
         }
     }
-    return {};
+    return kUnvisited;
+}
+
+}  // namespace
+
+std::vector<Position> breadthFirstSearch(const Board& board,
+                                         const Position& start, int goalRow) {
+    std::array<int, kSquareCount> parent;
+    const int end = search(board, start, goalRow, parent);
+    if (end == kUnvisited) {
+        return {};
+    }
+
+    // Parent links lead from the goal back to the start, so the path is
+    // collected in reverse and then flipped.
+    std::vector<Position> path;
+    for (int i = end; i != indexOf(start); i = parent[i]) {
+        path.push_back(positionOf(i));
+    }
+    path.push_back(start);
+    std::reverse(path.begin(), path.end());
+    return path;
+}
+
+int breadthFirstDistance(const Board& board, const Position& start,
+                         int goalRow) {
+    std::array<int, kSquareCount> parent;
+    const int end = search(board, start, goalRow, parent);
+    if (end == kUnvisited) {
+        return kNoPath;
+    }
+
+    int steps = 0;
+    for (int i = end; i != indexOf(start); i = parent[i]) {
+        ++steps;
+    }
+    return steps;
 }

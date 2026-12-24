@@ -1,6 +1,7 @@
 #include "game/GameRules.h"
 
 #include <algorithm>
+#include <array>
 
 #include "pathfinding/PathFinder.h"
 
@@ -20,6 +21,60 @@ namespace
     {
         return wall.row >= 0 && wall.row < kWallCenters && wall.col >= 0 &&
                wall.col < kWallCenters;
+    }
+
+    // A point where grid lines meet, from 0 to kBoardSize on each axis.
+    struct Point
+    {
+        int row;
+        int col;
+    };
+
+    // The two ends and the center of a wall.
+    std::array<Point, 3> pointsOf(const Wall &wall)
+    {
+        const int row = wall.row + 1;
+        const int col = wall.col + 1;
+        if (wall.orientation == WallOrientation::Horizontal)
+        {
+            return {{{row, col - 1}, {row, col}, {row, col + 1}}};
+        }
+        return {{{row - 1, col}, {row, col}, {row + 1, col}}};
+    }
+
+    bool isOnEdgeOrWall(const Point &point, const std::vector<Wall> &walls)
+    {
+        if (point.row == 0 || point.row == kBoardSize || point.col == 0 ||
+            point.col == kBoardSize)
+        {
+            return true;
+        }
+        for (const Wall &wall : walls)
+        {
+            for (const Point &other : pointsOf(wall))
+            {
+                if (other.row == point.row && other.col == point.col)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // A wall can only cut off a path if it closes a barrier, which needs at
+    // least two of its points to touch the board edge or other walls.
+    bool couldCloseOffPath(const Wall &wall, const std::vector<Wall> &walls)
+    {
+        int touching = 0;
+        for (const Point &point : pointsOf(wall))
+        {
+            if (isOnEdgeOrWall(point, walls))
+            {
+                ++touching;
+            }
+        }
+        return touching >= 2;
     }
 
 } // namespace
@@ -83,7 +138,12 @@ bool canPlaceWall(const GameState &state, const Wall &wall)
         }
     }
 
-    // The path check is slowest so it runs last.
+    // Both players have a path now, so a wall that cannot close a barrier
+    // leaves it that way. The path check is slowest, so it runs last.
+    if (!couldCloseOffPath(wall, state.board.walls()))
+    {
+        return true;
+    }
     GameState next = state;
     next.board.addWall(wall);
     return bothPlayersCanReachGoal(next);
