@@ -1,7 +1,12 @@
 #include "ui/GameScreen.h"
 
+#include <chrono>
+#include <cmath>
 #include <optional>
+#include <thread>
+#include <utility>
 
+#include "ai/AIPlayer.h"
 #include "game/GameRules.h"
 #include "ui/InputHandler.h"
 #include "ui/Renderer.h"
@@ -37,6 +42,13 @@ constexpr float kBannerBorder = 4.0f;
 constexpr int kBannerFontSize = 50;
 constexpr float kFinishedBoardOpacity = 0.6f;
 
+// In seconds. Without it, fast levels would move too quickly to follow.
+constexpr double kMinThinkingTime = 0.5;
+
+constexpr double kPulseDuration = 1.2;  // In seconds.
+constexpr float kPulseMaxRadius = 11.0f;
+constexpr float kPulseMinScale = 0.6f;
+
 const char* playerName(PlayerId player, GameMode mode) {
     const bool isPlayerOne = player == PlayerId::One;
     if (mode == GameMode::HumanVsComputer) {
@@ -65,6 +77,19 @@ std::optional<Move> moveAt(const Vector2& mouse, const BoardLayout& layout) {
         return Move::placeWall(*wall);
     }
     return std::nullopt;
+}
+
+// The thread is detached so that leaving or resetting the game never waits for
+// a slow search. It works on its own copy of the state, so an abandoned search
+// cannot affect the game.
+std::future<Move> startThinking(const GameState& state,
+                                Difficulty difficulty) {
+    std::packaged_task<Move()> search([state, difficulty] {
+        return createAIPlayer(difficulty)->chooseMove(state);
+    });
+    std::future<Move> move = search.get_future();
+    std::thread(std::move(search)).detach();
+    return move;
 }
 
 void drawPlayerLabel(PlayerId player, GameMode mode, int y) {
@@ -98,6 +123,24 @@ void drawMessage(bool isInvalidMove) {
     DrawText("Move your pawn", kContentLeft, kMessageY, kTextFontSize,
              kMutedTextColor);
     DrawText("or place a wall", kContentLeft, kMessageY + kLineHeight,
+             kTextFontSize, kMutedTextColor);
+}
+
+// Moves smoothly from kPulseMinScale to 1 and back, once per kPulseDuration.
+float pulseScale() {
+    const double wave = std::sin(2.0 * PI * GetTime() / kPulseDuration);
+    const double progress = (wave + 1.0) / 2.0;
+    return static_cast<float>(kPulseMinScale +
+                              (1.0 - kPulseMinScale) * progress);
+}
+
+void drawThinkingMessage(PlayerId player) {
+    const float scale = pulseScale();
+    const Vector2 center{kContentLeft + kPulseMaxRadius,
+                         kMessageY + kTextFontSize / 2.0f};
+    DrawCircleV(center, kPulseMaxRadius * scale,
+                Fade(playerColor(player), scale));
+    DrawText("Thinking", kContentLeft + kPlayerNameOffset, kMessageY,
              kTextFontSize, kMutedTextColor);
 }
 
@@ -161,13 +204,14 @@ void GameScreen::update() {
         return;
     }
 
-    if (!getWinner(state_)) {
+    if (getWinner(state_)) {
+        return;
+    }
+    if (isComputerTurn()) {
+        playComputerTurn();
+    } else {
         playClickedMove();
     }
-
-    // TODO (Member 5): on the computer's turn, run AIPlayer::chooseMove() on a
-    // background thread, so the window keeps responding, and apply the move
-    // when it is ready.
 }
 
 void GameScreen::draw() const {
@@ -177,6 +221,11 @@ void GameScreen::draw() const {
     drawPanel(state_, settings_.mode, winner);
     if (winner) {
         drawWinner(*winner, settings_.mode, layout_);
+        return;
+    }
+
+    if (isComputerTurn()) {
+        drawThinkingMessage(state_.currentPlayer);
         return;
     }
 
@@ -191,8 +240,7 @@ void GameScreen::draw() const {
 void GameScreen::reset() {
     state_ = GameState::initial();
     showInvalidMove_ = false;
-
-    // TODO (Member 5): ignore the result if the computer is still thinking.
+    computerMove_ = {};  // Ignores the result of a search still running.
 }
 
 bool GameScreen::shouldReturnToMenu() const {
@@ -211,5 +259,25 @@ void GameScreen::playClickedMove() {
     showInvalidMove_ = !isLegalMove(state_, *move);
     if (!showInvalidMove_) {
         applyMove(state_, *move);
+    }
+}
+
+bool GameScreen::isComputerTurn() const {
+    return settings_.mode == GameMode::HumanVsComputer &&
+           state_.currentPlayer == PlayerId::Two;
+}
+
+void GameScreen::playComputerTurn() {
+    if (!computerMove_.valid()) {
+        computerMove_ = startThinking(state_, settings_.difficulty);
+        thinkingStart_ = GetTime();
+        return;
+    }
+
+    const bool isReady = computerMove_.wait_for(std::chrono::seconds(0)) ==
+                         std::future_status::ready;
+    const bool hasWaited = GetTime() - thinkingStart_ >= kMinThinkingTime;
+    if (isReady && hasWaited) {
+        applyMove(state_, computerMove_.get());
     }
 }
