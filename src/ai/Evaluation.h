@@ -5,13 +5,13 @@
 /**
  * @brief How much each feature counts in the evaluation.
  *
- * Kept separate from evaluate() so that different weights can be compared in
- * the experiments.
+ * Both weights default to 1.0 as a simple baseline. Kept separate from
+ * evaluate() so that different weights can be compared in the experiments.
  */
 struct EvaluationWeights {
-    // TODO (Member 3): choose the features and weights, and explain each one in
-    // the report.
+    /** @brief Opponent's path steps minus own steps; positive means closer. */
     double pathDifference = 1.0;
+    /** @brief Own walls left minus opponent's; positive means more options. */
     double wallDifference = 1.0;
 };
 

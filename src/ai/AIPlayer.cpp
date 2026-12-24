@@ -1,11 +1,19 @@
 #include "ai/AIPlayer.h"
 
-#include "ai/RandomAI.h"
+#include "ai/AlphaBeta.h"
+#include "ai/GreedyAI.h"
+#include "ai/Minimax.h"
 
 std::unique_ptr<AIPlayer> createAIPlayer(Difficulty difficulty) {
-    // TODO (Member 3): create the AI for each level:
-    //   - Easy: RandomAI or GreedyAI
-    //   - Medium: Minimax with kMediumDepth
-    //   - Hard: AlphaBeta with kHardTimeLimit
-    return std::make_unique<RandomAI>();  // placeholder
+    switch (difficulty) {
+        case Difficulty::Easy:
+            return std::make_unique<GreedyAI>();
+        case Difficulty::Medium:
+            return std::make_unique<Minimax>(kMediumDepth);
+        case Difficulty::Hard:
+            return std::make_unique<AlphaBeta>(kHardTimeLimit);
+        default:
+            // Keep the interface's never-null promise for unknown values.
+            return std::make_unique<GreedyAI>();
+    }
 }
