@@ -53,9 +53,12 @@ add_executable(quoridor
     src/main.cpp
     src/ui/BoardRenderer.cpp
     src/ui/GameScreen.cpp
+    src/ui/GameSettings.cpp
     src/ui/InputHandler.cpp
     src/ui/Menu.cpp
     src/ui/Renderer.cpp
+    src/ui/SaveDialogs.cpp
+    src/ui/SaveGame.cpp
 )
 target_link_libraries(quoridor PRIVATE quoridor_core raylib Threads::Threads)
 
