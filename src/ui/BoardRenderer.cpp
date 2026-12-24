@@ -10,7 +10,7 @@ constexpr float kBoardRoundness = 0.02f;
 constexpr float kSquareRoundness = 0.15f;
 constexpr int kCornerSegments = 8;
 constexpr float kPawnRadiusRatio = 0.35f;  // Relative to the square size.
-constexpr float kLegalMoveOpacity = 0.25f;
+constexpr float kGoalRowOpacity = 0.25f;
 constexpr float kLegalMoveBorder = 3.0f;
 constexpr float kWallPreviewOpacity = 0.7f;
 
@@ -35,6 +35,14 @@ void drawBackground(const BoardLayout& layout) {
                                layout.top - kBoardMargin, size, size};
     DrawRectangleRounded(background, kBoardRoundness, kCornerSegments,
                          kGapColor);
+}
+
+void drawGoalRow(int row, Color color, const BoardLayout& layout) {
+    for (int col = 0; col < kBoardSize; ++col) {
+        DrawRectangleRounded(squareBounds({row, col}, layout),
+                             kSquareRoundness, kCornerSegments,
+                             Fade(color, kGoalRowOpacity));
+    }
 }
 
 void drawPawn(const Position& position, Color color,
@@ -62,22 +70,26 @@ void drawBoard(const GameState& state, const BoardLayout& layout) {
         }
     }
 
+    const Player& playerOne = state.player(PlayerId::One);
+    const Player& playerTwo = state.player(PlayerId::Two);
+    // Each goal row is the opponent's starting side, so it has their color.
+    drawGoalRow(playerOne.goalRow, kPlayerTwoColor, layout);
+    drawGoalRow(playerTwo.goalRow, kPlayerOneColor, layout);
+
     for (const Wall& wall : state.board.walls()) {
         DrawRectangleRec(wallBounds(wall, layout), kWallColor);
     }
 
-    drawPawn(state.player(PlayerId::One).position, kPlayerOneColor, layout);
-    drawPawn(state.player(PlayerId::Two).position, kPlayerTwoColor, layout);
+    drawPawn(playerOne.position, kPlayerOneColor, layout);
+    drawPawn(playerTwo.position, kPlayerTwoColor, layout);
 }
 
-void drawLegalMoves(const std::vector<Position>& squares,
+void drawLegalMoves(const std::vector<Position>& squares, const Color& color,
                     const BoardLayout& layout) {
     for (const Position& square : squares) {
-        const Rectangle bounds = squareBounds(square, layout);
-        DrawRectangleRounded(bounds, kSquareRoundness, kCornerSegments,
-                             Fade(kLegalMoveColor, kLegalMoveOpacity));
-        DrawRectangleRoundedLinesEx(bounds, kSquareRoundness, kCornerSegments,
-                                    kLegalMoveBorder, kLegalMoveColor);
+        DrawRectangleRoundedLinesEx(squareBounds(square, layout),
+                                    kSquareRoundness, kCornerSegments,
+                                    kLegalMoveBorder, color);
     }
 }
 

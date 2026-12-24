@@ -15,7 +15,6 @@ inline constexpr Color kGapColor{27, 32, 41, 255};
 inline constexpr Color kWallColor{242, 181, 68, 255};
 inline constexpr Color kPlayerOneColor{76, 194, 255, 255};
 inline constexpr Color kPlayerTwoColor{255, 107, 138, 255};
-inline constexpr Color kLegalMoveColor = kPlayerOneColor;
 inline constexpr Color kLegalWallColor{61, 220, 132, 255};
 inline constexpr Color kIllegalWallColor{255, 77, 77, 255};
 inline constexpr Color kTextColor{241, 244, 248, 255};
