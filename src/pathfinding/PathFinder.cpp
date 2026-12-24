@@ -3,17 +3,23 @@
 #include "pathfinding/BFS.h"
 
 std::vector<Position> findPathToGoal(const Board& board, const Player& player) {
-    // TODO (Member 2): search from the pawn's square to the player's goal row.
-    return {};  // placeholder
+    return breadthFirstSearch(board, player.position, player.goalRow);
 }
 
 int distanceToGoal(const Board& board, const Player& player) {
-    // TODO (Member 2): count the steps on the shortest path. The path includes
-    // the starting square, which is not a step.
-    return 0;  // placeholder
+    const std::vector<Position> path = findPathToGoal(board, player);
+    if (path.empty()) {
+        return kNoPath;
+    }
+    // The path includes the starting square, which is not a step.
+    return static_cast<int>(path.size()) - 1;
 }
 
 bool bothPlayersCanReachGoal(const GameState& state) {
-    // TODO (Member 2): check that each player has a path.
-    return true;  // placeholder
+    for (const Player& player : state.players) {
+        if (findPathToGoal(state.board, player).empty()) {
+            return false;
+        }
+    }
+    return true;
 }
