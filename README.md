@@ -6,8 +6,8 @@ Two players race to reach the opposite side of a 9x9 board. On each turn, a play
 
 | Level | Algorithm |
 |---|---|
-| Easy | Random or greedy move |
-| Medium | Minimax with a fixed depth |
+| Easy | Greedy move along the shortest path to the goal |
+| Medium | Minimax with a fixed depth of 3 |
 | Hard | Minimax with alpha-beta pruning and iterative deepening, up to 2 seconds per move |
 
 ## Build and run
@@ -32,6 +32,8 @@ cmake --build build --config Release
 - macOS and Linux: `./build/quoridor`
 - Windows with Visual Studio: `build\Release\quoridor.exe`
 
+The AI experiments run in the terminal, without a window: `./build/experiments`, or `build\Release\experiments.exe` on Windows.
+
 ## Project structure
 
 | Folder | Contents |
@@ -46,11 +48,32 @@ The game, pathfinding, AI and experiment code does not depend on raylib. Only `s
 
 ## Controls
 
-_To be added._
+The game is played with a mouse or touchpad.
+
+| Action | How |
+|---|---|
+| Move your pawn | Click one of the framed squares |
+| Place a wall | Point at a gap between squares, then click. The preview is green if the wall is allowed and red if it is not |
+| Save and leave | **Save and exit** in the side panel |
+| Start again | **Reset game** |
+| Go back to the menu | **Main menu**. The game asks whether to save first |
+| Quit | Close the window or press `Esc` |
+
+Blue starts at the bottom and pink at the top. To win, reach the row in your opponent's color. Against the computer, you play blue and move first.
+
+### Saved games
+
+Up to three unfinished games can be saved. Continue or delete them from **Load game** in the main menu. Loading a game and saving it again uses the same slot, and a saved game is removed once it is finished. The files are stored next to the program, so deleting the `build` folder deletes them too.
 
 ## Screenshots
 
-_To be added._
+| Main menu | During a game |
+|---|---|
+| ![Main menu with the mode and difficulty buttons](docs/screenshots/menu.png) | ![Board with walls, framed legal moves and a wall preview](docs/screenshots/game.png) |
+
+| End of a game | Saved games |
+|---|---|
+| ![Banner announcing the winner](docs/screenshots/winner.png) | ![List of saved games](docs/screenshots/load-game.png) |
 
 ## Demo video
 
